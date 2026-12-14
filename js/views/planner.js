@@ -1,4 +1,5 @@
 import {
+  en,
   $,
   addD,
   bkey,
@@ -26,7 +27,7 @@ import {
   WD,
   weekDates
 } from '../core/date.js';
-import { en, B, catOf, DLTYPES, INT, itemsOn, J, MOODS, S, subjOf } from '../core/state.js';
+import { B, catOf, DLTYPES, INT, itemsOn, J, MOODS, S, subjOf } from '../core/state.js';
 import { ensure, markDirty } from '../core/storage.js';
 import { I } from '../ui/icons.js';
 import { drawPush, openPush, pushF } from '../features/reminders.js';

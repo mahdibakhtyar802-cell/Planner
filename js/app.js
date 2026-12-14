@@ -1072,10 +1072,7 @@ async function boot() {
   }
   const hasAnyWeek = lsKeys().some((k) => /^w-\d{4}-\d{2}-\d{2}$/.test(k));
   if (!rawSet && !hasAnyWeek) {
-    const sample = sampleData();
-    Object.entries(sample).forEach(([wk, b]) => {
-      S.B[wk] = normB(b);
-    });
+    sampleData();
     S.sample = true;
   } else {
     await ensure([S.cur, ...weekDates(S.cur, S.settings.weekStart)]);
