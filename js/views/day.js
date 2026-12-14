@@ -372,9 +372,15 @@ export function vDay() {
       </div>
       ${
         over.length
-          ? `<section class="card overdue"><h3>از روزهای قبل مانده (${fa(over.length)})<span class="sp"><button class="btn sm" data-act="allToToday">همه به امروز</button></span></h3><div class="list" style="border:0">${over
-              .map((t) => taskRow(t, { overdue: true, showDate: true }))
-              .join('')}</div></section>`
+          ? `<details class="card overdue"${over.length <= 3 ? ' open' : ''}>
+              <summary class="over-sum">
+                <span>از روزهای قبل مانده (<b class="num">${fa(over.length)}</b>)</span>
+                <button type="button" class="btn sm" data-act="allToToday" onclick="event.stopPropagation()">همه به امروز</button>
+              </summary>
+              <div class="list" style="border:0;margin-top:8px">${over
+                .map((t) => taskRow(t, { overdue: true, showDate: true }))
+                .join('')}</div>
+            </details>`
           : ''
       }
       ${listHtml}

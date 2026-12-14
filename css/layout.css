@@ -156,3 +156,38 @@
   .search.open { position: fixed; top: calc(12px + var(--safe-t)); inset-inline: 14px; z-index: 75; }
   .search.open input { width: 100%; max-width: none; box-shadow: var(--shadow); }
 }
+
+/* Mobile Polish v3.3 */
+html, body { overflow-x: clip; }
+.over-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; font-weight: 700; font-size: .95em; }
+.over-sum::-webkit-details-marker { display: none; }
+.over-sum > span::before { content: "▾ "; color: var(--muted); font-size: .9em; }
+details.overdue:not([open]) .over-sum > span::before { content: "◂ "; }
+
+@media (max-width: 760px) {
+  .top .brand h1 { font-size: 19px; }
+  .fab {
+    left: calc(16px + var(--safe-l));
+    right: auto;
+    inset-inline-end: auto;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    bottom: calc(74px + var(--safe-b));
+  }
+  .bnav button { font-size: 11px; gap: 3px; }
+  .bnav button svg { width: 21px; height: 21px; }
+  .dayhead { padding: 12px !important; gap: 10px !important; }
+  .dnum { font-size: 38px !important; }
+  .dstats { width: 100%; justify-content: space-between; gap: 8px !important; }
+  .dstats .stat { flex: 1; }
+  .ebar { padding: 8px 12px; margin-bottom: 10px; }
+  .ebar-top { font-size: 12px; }
+  .filters { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters > * { flex: none; }
+  .qadd input { font-size: 14px; }
+  .tact { opacity: 1 !important; }
+  .tl-ev { overflow: hidden; }
+  .tl-ev b { position: sticky; top: 4px; }
+}

@@ -59,21 +59,21 @@ export function renderTop() {
     ['plan', 'برنامه'],
     ['stats', 'آمار']
   ];
+  top.classList.toggle('search-open', mobSearchOpen);
   top.innerHTML = `
     <div class="brand" data-act="goHome" role="button" tabindex="0">
-      <img src="icons/icon-192.png" alt="" width="28" height="28" style="border-radius:8px">
-      <span class="brand-t">برنامه‌ریز</span>
+      <img src="icons/icon-192.png" alt="" width="30" height="30" style="border-radius:9px;flex:none">
+      <h1>برنامه‌ریز</h1>
     </div>
-    <nav class="nav" aria-label="ناوبری اصلی">
-      ${tabs.map(([k, l]) => `<button type="button" class="${S.view === k ? 'on' : ''}" data-act="view" data-v="${k}">${l}</button>`).join('')}
+    <nav class="tabs" aria-label="ناوبری اصلی">
+      ${tabs.map(([k, l]) => `<button type="button" aria-pressed="${S.view === k}" data-act="view" data-v="${k}">${l}</button>`).join('')}
     </nav>
-    <div class="spacer"></div>
     <div class="search ${mobSearchOpen ? 'open' : ''}">
       ${I.search}
       <input id="q" value="${esc(S.q)}" placeholder="جستجو در کارها..." autocomplete="off">
       <div class="sdrop" id="sdrop" hidden></div>
     </div>
-    <button type="button" class="iconbtn mob-only" data-act="mobSearch" aria-label="جستجو">${I.search}</button>
+    <button type="button" class="iconbtn mob-search-btn" data-act="mobSearch" aria-label="جستجو">${I.search}</button>
     ${syncBtnHtml()}
     <button type="button" class="iconbtn" data-act="pushQuick" title="یادآور جدید" aria-label="یادآور جدید">${I.bell}</button>
     <button type="button" class="iconbtn" data-act="settings" title="تنظیمات" aria-label="تنظیمات">${I.gear}</button>
@@ -83,20 +83,23 @@ export function renderTop() {
 export function renderBottomNav() {
   const bn = $('#bnav');
   if (!bn) return;
+  const inbCnt = ((S.D.inbox && S.D.inbox.items) || []).length;
   const items = [
-    ['day', 'امروز', I.cal],
-    ['week', 'هفته', I.grid],
-    ['inbox', 'صندوق', I.plus],
-    ['plan', 'برنامه', I.book],
-    ['stats', 'آمار', I.chart]
+    ['day', 'امروز', I.day],
+    ['week', 'هفته', I.week],
+    ['inbox', inbCnt ? `صندوق (${fa(inbCnt)})` : 'صندوق', I.inbox],
+    ['plan', 'برنامه', I.plan],
+    ['stats', 'آمار', I.stats]
   ];
   bn.innerHTML = items
     .map(
-      ([k, l, ic]) => `<button type="button" class="${S.view === k ? 'on' : ''}" data-act="view" data-v="${k}">
+      ([k, l, ic]) => `<button type="button" aria-pressed="${S.view === k}" data-act="view" data-v="${k}">
       ${ic}<span>${l}</span>
     </button>`
     )
     .join('');
+  const fab = $('#fab');
+  if (fab && !fab.querySelector('svg')) fab.innerHTML = I.plus;
 }
 
 export function renderBanner() {
