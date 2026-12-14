@@ -1,4 +1,4 @@
-const CACHE = 'planner-v3.3-20261213';
+const CACHE = 'planner-v3.5.1-20261214';
 const SHELL = [
   './',
   './index.html',
@@ -15,11 +15,13 @@ const SHELL = [
   './js/core/quick-parse.js',
   './js/core/sync.js',
   './js/ui/icons.js',
+  './js/ui/composer.js',
   './js/ui/editor.js',
   './js/ui/settings.js',
   './js/features/pomodoro.js',
   './js/features/reminders.js',
   './js/features/ics-export.js',
+  './js/features/ux.js',
   './js/features/wizard.js',
   './js/features/focus-mode.js',
   './js/features/web-push.js',
@@ -30,6 +32,7 @@ const SHELL = [
   './js/views/inbox.js',
   './js/views/stats.js',
   './js/views/planner.js',
+  './js/views/projects-logbook.js',
   './vendor/supabase.js',
   './fonts/vazirmatn-arabic-wght-normal.woff2',
   './fonts/vazirmatn-latin-wght-normal.woff2',

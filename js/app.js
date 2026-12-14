@@ -5,6 +5,24 @@ import { parseQuick, renderQuickPreview } from './core/quick-parse.js';
 import { SY, paintSync, reloadFromLocal, setSyncHooks, syncBtnHtml, syncClick, syncInit, syncMark, syncPull } from './core/sync.js';
 import { I } from './ui/icons.js';
 import { handleEditorAction, handleEditorInput, openEditor, saveEditor } from './ui/editor.js';
+import { consumeComposer, handleComposerAction, handleComposerInput } from './ui/composer.js';
+import {
+  closeInlineEdit,
+  handleCmdInput,
+  handleCmdKey,
+  handleInlineAction,
+  handleInlineTimeChange,
+  handleNextAction,
+  haptic,
+  initDragAndResize,
+  initSwipeGestures,
+  openCmd,
+  openInlineEdit,
+  playDoneTone,
+  runCmdIndex,
+  spawnNextRecur
+} from './features/ux.js';
+import { handleProjLogAction, handleProjLogInput, handleProjLogSubmit } from './views/projects-logbook.js';
 import { INST, drawSettings, getStab, handleSettingsAction, handleSettingsChange, handleSettingsSubmit, openSettings } from './ui/settings.js';
 import { PM, ensurePomoDate, initPomo, pDur, pFinish, pLeft, pSave, pSet, pomoPaint, setPomoHooks, startFocusOn, unlockAudio } from './features/pomodoro.js';
 import { cancelPush, initReminders, openPush, remCheck, remCur, remHide, remSnz, savePush, schedPush, setReminderHooks, sysNotify } from './features/reminders.js';
@@ -146,7 +164,7 @@ export function addTask(fields) {
     spent: 0,
     cat: fields.cat || (S.settings.cats[0] && S.settings.cats[0].id) || 'study',
     prio: fields.prio ?? 1,
-    energy: fields.energy || 'mid',
+    energy: fields.energy || '',
     url: fields.url || '',
     done: false,
     notes: fields.notes || '',
@@ -156,6 +174,8 @@ export function addTask(fields) {
   };
   if (fields.subjId) t.subjId = fields.subjId;
   if (fields.rem != null) t.rem = fields.rem;
+  if (fields.recur) t.recur = fields.recur;
+  if (fields.projId) t.projId = fields.projId;
   B(d).tasks.push(t);
   markDirty(bkey(d));
   return t;
@@ -168,7 +188,7 @@ export function addInboxItem(fields) {
     cat: fields.cat || (S.settings.cats[0] && S.settings.cats[0].id) || 'study',
     prio: fields.prio ?? 1,
     est: fields.est || 0,
-    energy: fields.energy || 'mid',
+    energy: fields.energy || '',
     url: fields.url || '',
     created: Date.now()
   };
@@ -188,6 +208,58 @@ export function moveTask(id, fromDate, toDate) {
   B(toDate).tasks.push(t);
   markDirty(bkey(fromDate));
   markDirty(bkey(toDate));
+}
+
+
+function toggleZen() {
+  S.zen = !S.zen;
+  try {
+    localStorage.setItem('pl1:zen', S.zen ? '1' : '0');
+  } catch {}
+  render();
+  toast(S.zen ? 'حالت خلوت فعال شد' : 'حالت عادی برگشت');
+}
+
+function toggleTask(id, date) {
+  if (!id || !date) return;
+  const t = findTask(id, date);
+  if (t) {
+    t.done = !t.done;
+    t.updatedAt = Date.now();
+    markDirty(bkey(date));
+    if (t.done) {
+      haptic(14);
+      playDoneTone();
+      const spawned = spawnNextRecur(t);
+      if (spawned) toast(`تکرار بعدی برای ${jlabel(spawned.nextDate)} ساخته شد`);
+    }
+    return;
+  }
+  const cleanId = id.replace(/^[rc]:/, '');
+  if (id.startsWith('r:') || id.startsWith('c:') || S.settings.routines.some((r) => r.id === cleanId)) {
+    const b = B(date);
+    const arr = b.routines[date] || (b.routines[date] = []);
+    const key = id.startsWith('c:') ? id : cleanId;
+    const i = arr.indexOf(key);
+    if (i >= 0) arr.splice(i, 1);
+    else {
+      arr.push(key);
+      haptic(14);
+      playDoneTone();
+    }
+    markDirty(bkey(date));
+    return;
+  }
+  const dlId = id.replace(/^dl:/, '');
+  const dl = S.D.term.deadlines.find((x) => x.id === dlId);
+  if (dl) {
+    dl.done = !dl.done;
+    if (dl.done) {
+      haptic(14);
+      playDoneTone();
+    }
+    markDirty('term');
+  }
 }
 
 function moveInboxToDate(id, targetDate) {
@@ -301,6 +373,7 @@ setReminderHooks({ render, toast });
 
 // Global click delegation
 document.addEventListener('click', async (e) => {
+  if (!e.target.closest('#inlinePop') && !e.target.closest('[data-act="qEditTime"], [data-act="qEditEnergy"]')) closeInlineEdit();
   const el = e.target.closest('[data-act]');
   if (!el) {
     const sd = $('#sdrop');
@@ -388,32 +461,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'toggle') {
     const { id, date } = taskCtx(el);
     if (!id) return;
-    const t = findTask(id, date);
-    if (t) {
-      t.done = !t.done;
-      t.updatedAt = Date.now();
-      markDirty(bkey(date));
-      render();
-      return;
-    }
-    // Check if routine
-    if (S.settings.routines.some((r) => r.id === id)) {
-      const b = B(date);
-      const arr = b.routines[date] || (b.routines[date] = []);
-      const i = arr.indexOf(id);
-      if (i >= 0) arr.splice(i, 1);
-      else arr.push(id);
-      markDirty(bkey(date));
-      render();
-      return;
-    }
-    // Check if deadline
-    const dl = S.D.term.deadlines.find((x) => x.id === id);
-    if (dl) {
-      dl.done = !dl.done;
-      markDirty('term');
-      render();
-    }
+    toggleTask(id, date);
+    render();
     return;
   }
   if (act === 'sub') {
@@ -746,7 +795,25 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // v3.5 UX & Feature actions
+  if (act === 'toggleZen') { toggleZen(); return; }
+  if (act === 'cmdOpen') { openCmd(); return; }
+  if (act === 'cmdClose') { const d = $('#cmdDlg'); if (d && d.open) d.close(); return; }
+  if (act === 'cmdRun') {
+    runCmdIndex(+el.dataset.idx, { render, openEditor, openSettings, openWizard, toggleZen, applyLook, ensure });
+    return;
+  }
+  if (act === 'qEditTime' || act === 'qEditEnergy') {
+    const { id, date } = taskCtx(el);
+    if (id && date) openInlineEdit(act === 'qEditTime' ? 'time' : 'energy', el, id, date);
+    return;
+  }
+  if (handleInlineAction(act, el, { render, toast })) return;
+  if (handleNextAction(act, el, { toggleTask, startFocus: startFocusOn, render })) return;
+  if (handleProjLogAction(act, el, { render, toast })) return;
+
   // Delegate to sub-modules
+  if (handleComposerAction(act, el)) return;
   if (handleEditorAction(act, el, { render, toast, openPush })) return;
   if (await handleSettingsAction(act, el, { applyLook, render, toast })) return;
   if (handleWizardAction(act, el, { addTask, moveTask, render, toast })) return;
@@ -760,11 +827,9 @@ document.addEventListener('submit', async (e) => {
   if (!f || f.tagName !== 'FORM') return;
   e.preventDefault();
   if (f.id === 'qform') {
-    const inp = $('#qa');
-    const raw = (inp && inp.value.trim()) || '';
-    if (!raw) return;
-    const { d, o, toInbox } = parseQuick(raw, S.cur);
-    if (!o.title) return;
+    const res = consumeComposer(S.cur);
+    if (!res) return;
+    const { d, o, toInbox } = res;
     if (toInbox) {
       addInboxItem(o);
       toast(`در صندوق ورودی ذخیره شد: ${o.title}`);
@@ -772,9 +837,6 @@ document.addEventListener('submit', async (e) => {
       addTask({ ...o, date: d });
       toast(`اضافه شد: ${o.title}`);
     }
-    inp.value = '';
-    const prev = $('#qprev');
-    if (prev) prev.innerHTML = '';
     render();
     return;
   }
@@ -821,11 +883,7 @@ document.addEventListener('input', (e) => {
     doSearch(t.value);
     return;
   }
-  if (t.id === 'qa') {
-    const prev = $('#qprev');
-    if (prev) prev.innerHTML = renderQuickPreview(t.value, S.cur);
-    return;
-  }
+  if (handleComposerInput(t)) return;
   if (t.id === 'note') {
     B(S.cur).notes[S.cur] = t.value;
     markDirty(bkey(S.cur));
@@ -877,6 +935,7 @@ document.addEventListener('change', (e) => {
     if (lbl) lbl.textContent = jlabel(t.value);
     return;
   }
+  if (handleComposerInput(t)) return;
   if (handleSettingsChange(t, { applyLook, render, toast })) return;
   planChange(t, render);
 });
@@ -904,6 +963,9 @@ document.addEventListener('keydown', (e) => {
     const qa = $('#qa');
     if (qa) qa.focus();
     else openEditor(null, S.cur);
+  } else if (k === 'z' || k === 'ظ') {
+    e.preventDefault();
+    toggleZen();
   } else if (k === 't' || k === 'ف') {
     e.preventDefault();
     S.cur = today();

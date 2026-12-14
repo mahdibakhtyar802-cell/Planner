@@ -1,6 +1,6 @@
 import { addD, bkey, clone, dow, rid, safeColor, today, toMin, wstart } from './date.js';
 
-export const APP_VERSION = '3.1.0';
+export const APP_VERSION = '3.5.1';
 export const DOCS = ['study', 'goals', 'term', 'reminders', 'inbox'];
 export const ENERGY = {
   low: ['سبک', '#2E9E6B'],
@@ -97,7 +97,7 @@ export const emptyB = () => ({ tasks: [], goals: {}, habits: {}, habitSkip: {}, 
 
 export const emptyD = {
   study: () => ({ subjects: [], weekGoal: 30 }),
-  goals: () => ({ goals: [] }),
+  goals: () => ({ goals: [], projects: [] }),
   term: () => ({ name: '', start: '', end: '', showInDay: true, classes: [], deadlines: [], archives: [] }),
   reminders: () => ({ items: {} }),
   inbox: () => ({ items: [] })
@@ -163,6 +163,7 @@ export const S = {
   lastToday: today(),
   filter: 'all',
   hideDone: false,
+  zen: false,
   sample: false,
   q: '',
   searchOpen: false
@@ -320,6 +321,7 @@ export function sortItems(a) {
   return a.sort((x, y) => {
     if (s === 'prio') return y.prio - x.prio || tm(x) - tm(y);
     if (s === 'cat') return (co[x.cat] ?? 99) - (co[y.cat] ?? 99) || tm(x) - tm(y);
+    if (!x.start && !y.start) return (x.order ?? 999999) - (y.order ?? 999999) || y.prio - x.prio || (x.created || 0) - (y.created || 0);
     return tm(x) - tm(y) || y.prio - x.prio || (x.created || 0) - (y.created || 0);
   });
 }

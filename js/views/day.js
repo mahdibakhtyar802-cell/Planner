@@ -24,6 +24,9 @@ import {
 } from '../core/date.js';
 import { B, catOf, ENERGY, habitCount, isHabitDone, isHabitSkipped, itemsOn, plannedMin, S, safeUrl, sortItems } from '../core/state.js';
 import { I } from '../ui/icons.js';
+import { composerHtml } from '../ui/composer.js';
+import { recurLabel } from '../features/ux.js';
+import { projectOf } from './projects-logbook.js';
 import { pomoCard } from '../features/pomodoro.js';
 import { pushChip, remChip } from '../features/reminders.js';
 
@@ -37,8 +40,15 @@ export function ringSvg(p) {
 export function taskRow(t, opts = {}) {
   const c = catOf(t.cat);
   const sd = t.subs.filter((s) => s.d).length;
-  const time = t.start ? `<span class="chip">${I.clock}${fmtRange(t.start, t.end)}</span>` : '';
-  return `<div class="task${t.done ? ' done' : ''}" data-id="${t.id}" data-date="${t.date}">
+  const isUntimed = t.kind === 't' && !t.start && !t.done && !opts.overdue;
+  const pr = projectOf(t.projId);
+  const time = t.start
+    ? (t.kind === 't'
+        ? `<button type="button" class="chip chip-btn" data-act="qEditTime" title="تغییر سریع ساعت">${I.clock}${fmtRange(t.start, t.end)}</button>`
+        : `<span class="chip">${I.clock}${fmtRange(t.start, t.end)}</span>`)
+    : '';
+  return `<div class="task${t.done ? ' done' : ''}" data-id="${t.id}" data-date="${t.date}"${isUntimed ? ' data-untimed="1" draggable="true"' : ''}>
+    ${isUntimed ? '<span class="drag-h" title="بکش برای جابه‌جایی یا رهاکردن روی تایم‌لاین" aria-hidden="true">⋮⋮</span>' : ''}
     <button class="chk" style="--c:${c.color}" data-act="toggle" aria-label="${t.done ? 'برگرداندن' : 'انجام شد'}: ${esc(t.title)}">${I.chk}</button>
     <div class="tbody" data-act="${t.kind === 't' ? 'edit' : 'toggle'}">
       <div class="ttl">${esc(t.title)}</div>
@@ -55,7 +65,15 @@ export function taskRow(t, opts = {}) {
           }
           return (t.est ? `<span class="chip num">${fmtMin(t.est)}</span>` : '') + (t.spent ? `<span class="chip num">تمرکز: ${fmtMin(t.spent)}</span>` : '');
         })()}
-        ${t.energy && ENERGY[t.energy] ? `<span class="chip"><i class="dot" style="background:${ENERGY[t.energy][1]}"></i>${ENERGY[t.energy][0]}</span>` : ''}
+        ${
+          t.energy && ENERGY[t.energy]
+            ? (t.kind === 't'
+                ? `<button type="button" class="chip chip-btn" data-act="qEditEnergy" title="تغییر سریع سطح کار"><i class="dot" style="background:${ENERGY[t.energy][1]}"></i>${ENERGY[t.energy][0]}</button>`
+                : `<span class="chip"><i class="dot" style="background:${ENERGY[t.energy][1]}"></i>${ENERGY[t.energy][0]}</span>`)
+            : ''
+        }
+        ${t.recur ? `<span class="chip">↻ ${esc(recurLabel(t.recur))}</span>` : ''}
+        ${pr ? `<span class="chip"><i class="dot" style="background:${esc(pr.color || '#2F6FDB')}"></i>${esc(pr.name)}</span>` : ''}
         ${safeUrl(t.url) ? `<a class="chip linkchip" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">لینک ↗</a>` : ''}
         ${t.subs.length ? `<span class="chip num">${fa(sd)}/${fa(t.subs.length)} زیرکار</span>` : ''}
         ${
@@ -218,7 +236,7 @@ export function timelineCard(d, all) {
         (b.l / L) * 100
       }%;width:calc(${100 / L}% - 4px)" data-id="${b.x.id}" data-date="${b.x.date}" data-act="${
         b.x.kind === 't' ? 'edit' : 'toggle'
-      }" title="${esc(b.x.title)}"><b class="num">${fmtT(b.x.start)}</b> ${esc(b.x.title)}</div>`;
+      }" title="${esc(b.x.title)}"><b class="num">${fmtT(b.x.start)}</b> ${esc(b.x.title)}${b.x.kind === 't' ? '<span class="tl-res" title="بکش برای تغییر مدت زمان"></span>' : ''}</div>`;
     })
     .join('');
 
@@ -323,6 +341,8 @@ export function vDay() {
         <span class="jdate-btn num">${I.cal}<span>${jfull(d)}</span></span>
         <input type="date" id="jump" value="${d}" aria-label="رفتن به تاریخ">
       </div>
+      ${isT ? `<button class="btn sm pri" data-act="nextOpen" title="پیشنهاد هوشمند یک کار برای الان">الان چیکار کنم؟</button>` : ''}
+      <button class="btn sm${S.zen ? ' pri' : ''}" data-act="toggleZen" title="حالت خلوت (کلید Z)">${S.zen ? 'خروج از خلوت' : 'حالت خلوت'}</button>
       ${isT ? `<button class="btn sm" data-act="wizOpen" title="برنامه‌ریزی صبحگاهی و مرور شبانه">${I.sun}برنامه‌ریزی روز</button>` : ''}
       ${dow(d) === 5 ? `<button class="btn sm pri" data-act="wizOpen" data-m="weekly" title="مرور هفتگی عصر جمعه">مرور هفتگی</button>` : ''}
     </div>
@@ -342,7 +362,7 @@ export function vDay() {
     });
     const pct = Math.min(100, Math.round((heavy / budget) * 100));
     const over = heavy > budget;
-    return `<div class="ebar${over ? ' over' : ''}">
+    return `<div class="ebar${over ? ' over' : ''}${S.zen ? ' zen-hide' : ''}">
       <div class="ebar-top">
         <span><b>ظرفیت انرژی کارهای سنگین:</b> <span class="num">${fmtMin(heavy)}</span> از سقف <span class="num">${fmtMin(budget)}</span></span>
         <span class="muted num">کل کارهای باقیمانده: ${fmtMin(totalPlanned)}${over ? ' — هشدار: روزت بیش از حد سنگین است!' : ''}</span>
@@ -350,13 +370,9 @@ export function vDay() {
       <div class="bar"><i style="width:${pct}%;background:${over ? 'var(--hi)' : 'var(--accent)'}"></i></div>
     </div>`;
   })()}
-  <div class="daygrid">
+  <div class="daygrid${S.zen ? ' zen' : ''}">
     <div class="col-main">
-      <form class="qadd" id="qform" autocomplete="off">
-        <input id="qa" placeholder="کار جدید… (مثلاً: مرور فیزیولوژی ۱۸:۰۰-۱۹:۳۰ +۴۵د #درس ! @فردا)" aria-label="افزودن کار جدید">
-        <button class="btn pri" type="submit">${I.plus}افزودن</button>
-      </form>
-      <div id="qprev"></div>
+      ${composerHtml(d)}
       <div class="qhint kbd-only">میانبرها: <span class="num ltr">۱۴:۰۰</span> یا <span class="num ltr">۹:۰۰-۱۱:۰۰</span>، <b>+۴۵د</b> مدت، <b>#نام‌دسته</b>، <b>!</b> مهم، <b>@فردا / @شنبه / @صندوق</b>، <b>#سبک/#سنگین</b> و لینک. کلید N برای نوشتن، ← و → جابه‌جایی روز.</div>
       <div class="filters" role="group" aria-label="فیلتر دسته">
         <button class="fchip" data-act="filter" data-c="all" aria-pressed="${S.filter === 'all'}">همه</button>
@@ -375,7 +391,7 @@ export function vDay() {
           ? `<details class="card overdue"${over.length <= 3 ? ' open' : ''}>
               <summary class="over-sum">
                 <span>از روزهای قبل مانده (<b class="num">${fa(over.length)}</b>)</span>
-                <button type="button" class="btn sm" data-act="allToToday" onclick="event.stopPropagation()">همه به امروز</button>
+                <button type="button" class="btn sm" data-act="allToToday" onclick="event.preventDefault()">همه به امروز</button>
               </summary>
               <div class="list" style="border:0;margin-top:8px">${over
                 .map((t) => taskRow(t, { overdue: true, showDate: true }))

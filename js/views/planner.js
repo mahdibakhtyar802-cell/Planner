@@ -30,6 +30,7 @@ import {
 import { B, catOf, DLTYPES, INT, itemsOn, J, MOODS, S, subjOf } from '../core/state.js';
 import { ensure, markDirty } from '../core/storage.js';
 import { I } from '../ui/icons.js';
+import { pLogbook, pProjects } from './projects-logbook.js';
 import { drawPush, openPush, pushF } from '../features/reminders.js';
 
 let editSubj = null;
@@ -615,9 +616,11 @@ function pTerm() {
 export function vPlan() {
   const tabs = [
     ['day', 'روزانه'],
+    ['projects', 'پروژه‌ها'],
     ['study', 'مطالعه'],
-    ['goals', 'هدف‌ها و پروژه‌ها'],
-    ['term', 'ترم']
+    ['goals', 'هدف‌ها'],
+    ['term', 'ترم'],
+    ['logbook', 'انجام‌شده‌ها']
   ];
   return `<div class="weekhead"><h2>پلنر</h2><nav class="tabs ptabs" aria-label="بخش‌های پلنر">${tabs
     .map(([k, l]) => `<button data-act="ptab" data-v="${k}" aria-pressed="${S.ptab === k}">${l}</button>`)
@@ -627,7 +630,7 @@ export function vPlan() {
         ? '<div class="banner"><p>درس‌ها، هدف‌ها و برنامه‌ی ترمی که اینجا می‌بینی نمونه‌اند. هرچه بخواهی ویرایش کن یا همه را یکجا پاک کن.</p><button class="btn sm" data-act="clearDocSample">حذف نمونه‌های پلنر</button></div>'
         : ''
     }
-    ${S.ptab === 'study' ? pStudy() : S.ptab === 'goals' ? pGoals() : S.ptab === 'term' ? pTerm() : pDay()}`;
+    ${S.ptab === 'projects' ? pProjects() : S.ptab === 'logbook' ? pLogbook() : S.ptab === 'study' ? pStudy() : S.ptab === 'goals' ? pGoals() : S.ptab === 'term' ? pTerm() : pDay()}`;
 }
 
 /* ---- goal & class dialog ---- */
