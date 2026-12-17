@@ -291,7 +291,7 @@ function doSearch(q) {
     return;
   }
   const hits = [];
-  allWeeks().forEach((b) => {
+  Object.values(allWeeks()).forEach((b) => {
     (b.tasks || []).forEach((t) => {
       if ((t.title || '').toLowerCase().includes(term) || (t.notes || '').toLowerCase().includes(term)) {
         hits.push(t);
@@ -534,8 +534,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'allToToday') {
     const td = today();
     let cnt = 0;
-    allWeeks().forEach((b) => {
-      b.tasks
+    Object.values(allWeeks()).forEach((b) => {
+      (b.tasks || [])
         .filter((t) => !t.done && t.date < td)
         .slice()
         .forEach((t) => {
@@ -773,10 +773,12 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'clearSample') {
     S.sample = false;
-    allWeeks().forEach((b) => {
-      const before = b.tasks.length;
-      b.tasks = b.tasks.filter((t) => !t.sample);
-      if (b.tasks.length !== before) markDirty(bkey(today()));
+    Object.keys(allWeeks()).forEach((k) => {
+      const b = S.B[k] || normB(lsGet(k));
+      S.B[k] = b;
+      const before = (b.tasks || []).length;
+      b.tasks = (b.tasks || []).filter((t) => !t.sample);
+      if (b.tasks.length !== before) markDirty(k);
     });
     clearDocSamples();
     render();
