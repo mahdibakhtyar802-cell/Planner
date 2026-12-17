@@ -30,6 +30,14 @@ import { projectOf } from './projects-logbook.js';
 import { pomoCard } from '../features/pomodoro.js';
 import { pushChip, remChip } from '../features/reminders.js';
 
+function greetingText() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return 'صبح بخیر';
+  if (h >= 12 && h < 16) return 'ظهر بخیر';
+  if (h >= 16 && h < 20) return 'عصر بخیر';
+  return 'شب بخیر';
+}
+
 export function ringSvg(p) {
   const c = 2 * Math.PI * 19;
   return `<svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bgc" cx="23" cy="23" r="19"/><circle class="fgc" cx="23" cy="23" r="19" stroke-dasharray="${c}" stroke-dashoffset="${
@@ -47,7 +55,7 @@ export function taskRow(t, opts = {}) {
         ? `<button type="button" class="chip chip-btn" data-act="qEditTime" title="تغییر سریع ساعت">${I.clock}${fmtRange(t.start, t.end)}</button>`
         : `<span class="chip">${I.clock}${fmtRange(t.start, t.end)}</span>`)
     : '';
-  return `<div class="task${t.done ? ' done' : ''}" data-id="${t.id}" data-date="${t.date}"${isUntimed ? ' data-untimed="1" draggable="true"' : ''}>
+  return `<div class="task${t.done ? ' done' : ''}${t.prio === 2 && !t.done ? ' is-hi' : ''}" style="--tc:${c.color}" data-id="${t.id}" data-date="${t.date}"${isUntimed ? ' data-untimed="1" draggable="true"' : ''}>
     ${isUntimed ? '<span class="drag-h" title="بکش برای جابه‌جایی یا رهاکردن روی تایم‌لاین" aria-hidden="true">⋮⋮</span>' : ''}
     <button class="chk" style="--c:${c.color}" data-act="toggle" aria-label="${t.done ? 'برگرداندن' : 'انجام شد'}: ${esc(t.title)}">${I.chk}</button>
     <div class="tbody" data-act="${t.kind === 't' ? 'edit' : 'toggle'}">
@@ -137,8 +145,8 @@ export function habitStreak(h, d) {
 export function habitsCard(d) {
   const hs = S.settings.habits.filter((h) => h.days.includes(dow(d)));
   const doneCnt = hs.filter((h) => isHabitDone(h, d)).length;
-  return `<section class="card">
-    <h3>عادت‌های امروز<span class="sp num">${fa(doneCnt)} از ${fa(hs.length)}</span></h3>
+  return `<details class="card side-det" data-card="hab"${S.cardOpen?.hab !== false ? ' open' : ''}>
+    <summary class="side-sum"><h3>عادت‌های امروز<span class="sp num">${fa(doneCnt)} از ${fa(hs.length)}</span></h3></summary>
     ${
       hs.length
         ? `<div class="hab">${hs
@@ -165,7 +173,7 @@ export function habitsCard(d) {
             .join('')}</div>`
         : '<div class="muted">عادتی برای امروز تعریف نشده. از تنظیمات اضافه کن.</div>'
     }
-  </section>`;
+  </details>`;
 }
 
 /** Structured-style timeline with clickable free-time gaps and overlap conflict detection */
@@ -226,13 +234,17 @@ export function timelineCard(d, all) {
   let hrs = '';
   for (let h = f; h < t; h++) hrs += `<div class="tl-h"><span class="num">${fa(pad(h))}:۰۰</span></div>`;
 
+  const now = new Date();
+  const nm = now.getHours() * 60 + now.getMinutes();
+  const isTodayTl = d === today();
   const blocks = bl
     .map((b) => {
       const top = ((b.s - f * 60) / 60) * H;
       const h = Math.max(20, ((b.e - b.s) / 60) * H - 2);
       if (b.e < f * 60 || b.s > t * 60) return '';
       const c = catOf(b.x.cat).color;
-      return `<div class="tl-b${b.x.done ? ' done' : ''}${b.conflict ? ' conflict' : ''}" style="--c:${c};top:${top}px;height:${h}px;inset-inline-start:${
+      const isNow = isTodayTl && !b.x.done && nm >= b.s && nm < b.e;
+      return `<div class="tl-b${b.x.done ? ' done' : ''}${b.conflict ? ' conflict' : ''}${isNow ? ' now-active' : ''}" style="--c:${c};top:${top}px;height:${h}px;inset-inline-start:${
         (b.l / L) * 100
       }%;width:calc(${100 / L}% - 4px)" data-id="${b.x.id}" data-date="${b.x.date}" data-act="${
         b.x.kind === 't' ? 'edit' : 'toggle'
@@ -252,13 +264,12 @@ export function timelineCard(d, all) {
     })
     .join('');
 
-  const now = new Date();
-  const nm = now.getHours() * 60 + now.getMinutes();
-  const nowL = d === today() && nm >= f * 60 && nm <= t * 60 ? `<div class="tl-now" style="top:${((nm - f * 60) / 60) * H}px"></div>` : '';
+  const nowLbl = fmtT(minToTime(nm));
+  const nowL = isTodayTl && nm >= f * 60 && nm <= t * 60 ? `<div class="tl-now" id="tlNow" style="top:${((nm - f * 60) / 60) * H}px"><span class="tl-now-lbl num">${nowLbl}</span></div>` : '';
 
   const tpls = st.templates || [];
-  return `<section class="card">
-    <h3>برنامه‌ی ساعتی<span class="sp num">${conflicts ? '<span class="tag hi">تداخل زمانی</span> ' : ''}${fa(bl.length)} بلوک</span></h3>
+  return `<details class="card side-det" data-card="tl"${S.cardOpen?.tl !== false ? ' open' : ''}>
+    <summary class="side-sum"><h3>برنامه‌ی ساعتی<span class="sp num">${conflicts ? '<span class="tag hi">تداخل زمانی</span> ' : ''}${fa(bl.length)} بلوک</span></h3></summary>
     <div class="tl-tools">
       <button type="button" class="btn sm pri" data-act="autoSched" title="چیدن خودکار کارهای بی‌زمان در فاصله‌های خالی">چیدمان خودکار</button>
       ${
@@ -272,7 +283,7 @@ export function timelineCard(d, all) {
       <button type="button" class="btn sm ghost" data-act="saveTpl" title="ذخیره برنامه زمان‌دار امروز به‌عنوان الگو">ذخیره الگو</button>
     </div>
     <div class="tl" id="tl"><div class="tl-inner" style="height:${(t - f) * H}px">${hrs}${gapHtml}${blocks}${nowL}</div></div>
-  </section>`;
+  </details>`;
 }
 
 function examCountdownCard() {
@@ -318,7 +329,11 @@ export function vDay() {
   const timed = items.filter((x) => x.start);
   const untimed = items.filter((x) => !x.start);
   const listHtml = !items.length
-    ? `<div class="empty">${all.length ? 'همه‌ی کارهای این فیلتر انجام شده یا پنهان است.' : 'برای این روز هنوز کاری نیست. اولین کار را در کادر بالا بنویس.'}</div>`
+    ? `<div class="empty empty-art">
+        <svg class="empty-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="1.8" opacity=".25"/><path d="M16 24.5l5.5 5.5L33 18.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b>${all.length ? 'همه‌ی کارهای این فیلتر انجام شده یا پنهان است' : 'امروز هنوز خالی و خلوت است'}</b>
+        <p class="muted">${all.length ? 'فیلتر را عوض کن یا استراحت کن.' : 'اولین کار را در کادر بالا بنویس یا از دکمه + استفاده کن.'}</p>
+      </div>`
     : `<div class="list">${
         st.sort === 'time' && timed.length && untimed.length
           ? `<div class="grp">زمان‌دار</div>${timed.map((t) => taskRow(t)).join('')}<div class="grp">بدون ساعت</div>${untimed
@@ -330,6 +345,17 @@ export function vDay() {
   return `<section class="dayhead" id="dayHead">
     <div class="dnum num">${fa(j.d)}</div>
     <div class="dmeta">
+      ${
+        isT
+          ? `<div class="greet">${greetingText()} · <span class="muted">${
+              all.length === 0
+                ? 'روزت آماده برنامه‌ریزی است'
+                : all.length === done
+                  ? 'همه کارهای امروز انجام شد!'
+                  : `${fa(all.length - done)} کار باقی‌مانده`
+            }</span></div>`
+          : ''
+      }
       <div class="wd">${WD[dow(d)]}${isT ? ' <span class="tag" style="vertical-align:middle">امروز</span>' : ''}</div>
       <div class="mo">${MONTHS[j.m - 1]} ${fa(j.y)}، ${GF.format(P(d))}</div>
     </div>
@@ -350,6 +376,7 @@ export function vDay() {
       <div class="stat">${ringSvg(all.length ? done / all.length : 0)}<div><b class="num">${fa(done)} از ${fa(all.length)}</b><small>کار انجام شده</small></div></div>
       <div class="stat">${ringSvg(Math.min(1, foc / (st.focusGoal || 1)))}<div><b class="num">${fmtMin(foc)}</b><small>تمرکز از هدف ${fmtMin(st.focusGoal)}</small></div></div>
     </div>
+    <div class="day-prog" aria-hidden="true"><i style="width:${all.length ? Math.round((done / all.length) * 100) : 0}%"></i></div>
   </section>
   ${(() => {
     const budget = st.energyBudget || 300;
@@ -408,9 +435,9 @@ export function vDay() {
       ${st.show.habits ? habitsCard(d) : ''}
       ${
         st.show.note
-          ? `<section class="card"><h3>یادداشت روز<span class="sp">مرور، ایده، حال‌وهوا</span></h3><textarea class="note" id="note" placeholder="امروز چه یاد گرفتم؟ فردا چه چیزی را بهتر انجام بدهم؟">${esc(
+          ? `<details class="card side-det" data-card="note"${S.cardOpen?.note !== false ? ' open' : ''}><summary class="side-sum"><h3>یادداشت روز<span class="sp">مرور، ایده، حال‌وهوا</span></h3></summary><textarea class="note" id="note" placeholder="امروز چه یاد گرفتم؟ فردا چه چیزی را بهتر انجام بدهم؟">${esc(
               B(d).notes[d] || ''
-            )}</textarea></section>`
+            )}</textarea></details>`
           : ''
       }
     </aside>

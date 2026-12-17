@@ -1,4 +1,4 @@
-const CACHE = 'planner-v3.5.2-20261217';
+const CACHE = 'planner-v3.6.0-20261217';
 const SHELL = [
   './',
   './index.html',

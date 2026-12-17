@@ -82,7 +82,7 @@ export function pProjects() {
               </section>`;
             })
             .join('')}</div>`
-        : '<div class="empty">هنوز پروژه‌ای نساخته‌ای. از کادر بالا اولین پروژه را بساز تا پیشرفت کارهایت را یکجا ببینی.</div>'
+        : `<div class="empty empty-art"><svg class="empty-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="11" width="30" height="26" rx="5" stroke="currentColor" stroke-width="1.8" opacity=".3"/><path d="M16 21h16M16 28h10" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg><b>هنوز پروژه‌ای نساخته‌ای</b><p class="muted">پروژه‌های چندمرحله‌ای مثل پروژه پایانی یا جمع‌بندی امتحان را از کادر بالا بساز.</p></div>`
     }
   </div>`;
 }

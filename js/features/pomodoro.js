@@ -219,8 +219,14 @@ export function pomoPaint() {
   if (t) t.textContent = fmtS(l);
   const pill = $('#pill');
   if (!pill) return;
-  const show = PM.run && !(S.view === 'day' && S.settings.show.pomo);
+  const show = (PM.run || PM.left > 0 && PM.left < tot) && !(S.view === 'day' && S.settings.show.pomo);
   pill.hidden = !show;
-  if (show) pill.textContent = `${PM.mode === 'work' ? 'تمرکز' : 'استراحت'}، ${fmtS(l)}`;
+  if (show) {
+    pill.innerHTML = `<button type="button" class="pill-go" data-act="gofocus"><i class="pill-dot${PM.run ? ' live' : ''}"></i><span>${
+      PM.mode === 'work' ? 'تمرکز' : 'استراحت'
+    } · ${fmtS(l)}</span></button><button type="button" class="pill-ctl" data-act="pomoTog" aria-label="${PM.run ? 'توقف' : 'ادامه'}">${
+      PM.run ? '⏸' : '▶'
+    }</button>`;
+  }
   hooks.onPaint();
 }

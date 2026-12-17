@@ -1,6 +1,6 @@
 import { addD, bkey, clone, dow, rid, safeColor, today, toMin, wstart } from './date.js';
 
-export const APP_VERSION = '3.5.2';
+export const APP_VERSION = '3.6.0';
 export const DOCS = ['study', 'goals', 'term', 'reminders', 'inbox'];
 export const ENERGY = {
   low: ['سبک', '#2E9E6B'],
@@ -164,6 +164,7 @@ export const S = {
   filter: 'all',
   hideDone: false,
   zen: false,
+  cardOpen: { tl: true, hab: true, note: true },
   sample: false,
   q: '',
   searchOpen: false

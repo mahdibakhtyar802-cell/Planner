@@ -1,5 +1,5 @@
 import { $, addD, bkey, esc, fa, jlabel, rid, today, weekDates } from './core/date.js';
-import { ACCENTS, B, DOCS, S, defaults, findTask, getWeekGoals, merge, normB, normDoc, sampleData, sampleDoc, sanitizeSettings } from './core/state.js';
+import { ACCENTS, B, DOCS, S, defaults, findTask, getWeekGoals, itemsOn, merge, normB, normDoc, sampleData, sampleDoc, sanitizeSettings } from './core/state.js';
 import { allWeeks, ensure, flush, lsGet, lsKeys, markDirty, setSettingsSaved, setStorageHooks } from './core/storage.js';
 import { parseQuick, renderQuickPreview } from './core/quick-parse.js';
 import { SY, paintSync, reloadFromLocal, setSyncHooks, syncBtnHtml, syncClick, syncInit, syncMark, syncPull } from './core/sync.js';
@@ -7,6 +7,7 @@ import { I } from './ui/icons.js';
 import { handleEditorAction, handleEditorInput, openEditor, saveEditor } from './ui/editor.js';
 import { consumeComposer, handleComposerAction, handleComposerInput } from './ui/composer.js';
 import {
+  burstConfetti,
   closeInlineEdit,
   handleCmdInput,
   handleCmdKey,
@@ -22,7 +23,7 @@ import {
   runCmdIndex,
   spawnNextRecur
 } from './features/ux.js';
-import { handleProjLogAction, handleProjLogInput, handleProjLogSubmit } from './views/projects-logbook.js';
+import { allProjectTasks, handleProjLogAction, handleProjLogInput, handleProjLogSubmit } from './views/projects-logbook.js';
 import { INST, drawSettings, getStab, handleSettingsAction, handleSettingsChange, handleSettingsSubmit, openSettings } from './ui/settings.js';
 import { PM, ensurePomoDate, initPomo, pDur, pFinish, pLeft, pSave, pSet, pomoPaint, setPomoHooks, startFocusOn, unlockAudio } from './features/pomodoro.js';
 import { cancelPush, initReminders, openPush, remCheck, remCur, remHide, remSnz, savePush, schedPush, setReminderHooks, sysNotify } from './features/reminders.js';
@@ -134,6 +135,7 @@ export function renderBanner() {
   b.innerHTML = '';
 }
 
+let lastViewKey = '';
 export function render() {
   ensurePomoDate();
   renderTop();
@@ -141,12 +143,25 @@ export function render() {
   renderBanner();
   const main = $('#main');
   if (!main) return;
+  const vkey = `${S.view}:${S.cur}:${S.ptab}`;
+  const viewChanged = vkey !== lastViewKey;
+  lastViewKey = vkey;
   if (S.view === 'day') main.innerHTML = vDay();
   else if (S.view === 'week') main.innerHTML = vWeek();
   else if (S.view === 'month') main.innerHTML = vMonth();
   else if (S.view === 'inbox') main.innerHTML = vInbox();
   else if (S.view === 'plan') main.innerHTML = vPlan();
   else if (S.view === 'stats') main.innerHTML = vStats();
+  if (viewChanged) {
+    main.classList.remove('view-in');
+    void main.offsetWidth;
+    main.classList.add('view-in');
+    if (S.view === 'day' && S.cur === today()) {
+      const tl = $('#tl');
+      const nl = $('#tlNow');
+      if (tl && nl) tl.scrollTop = Math.max(0, (parseFloat(nl.style.top) || 0) - 90);
+    }
+  }
   pomoPaint();
   paintSync();
   if ($('#focusDlg')?.open) drawFocusDialog();
@@ -232,6 +247,15 @@ function toggleTask(id, date) {
       playDoneTone();
       const spawned = spawnNextRecur(t);
       if (spawned) toast(`تکرار بعدی برای ${jlabel(spawned.nextDate)} ساخته شد`);
+      const dayItems = date === today() ? itemsOn(date) : [];
+      const dayAllDone = dayItems.length > 0 && dayItems.every((x) => x.done);
+      const projTasks = t.projId ? allProjectTasks(t.projId) : [];
+      const projAllDone = projTasks.length > 0 && projTasks.every((x) => x.done);
+      if (dayAllDone || projAllDone) {
+        burstConfetti();
+        if (projAllDone) toast('تبریک! همه کارهای پروژه کامل شد 🎉');
+        else if (dayAllDone) toast('آفرین! همه کارهای امروز انجام شد 🎉');
+      }
     }
     return;
   }
@@ -1150,6 +1174,20 @@ async function boot() {
   initReminders();
   render();
   routeHash();
+  try { S.zen = localStorage.getItem('pl1:zen') === '1'; } catch {}
+  try {
+    const co = JSON.parse(localStorage.getItem('pl1:cardOpen') || 'null');
+    if (co && typeof co === 'object') S.cardOpen = { ...S.cardOpen, ...co };
+  } catch {}
+  document.addEventListener('toggle', (e) => {
+    const det = e.target;
+    if (det && det.tagName === 'DETAILS' && det.dataset && det.dataset.card) {
+      S.cardOpen[det.dataset.card] = det.open;
+      try { localStorage.setItem('pl1:cardOpen', JSON.stringify(S.cardOpen)); } catch {}
+    }
+  }, true);
+  initSwipeGestures({ toggleTask, moveTask, render, toast });
+  initDragAndResize({ render, toast });
   registerSW();
   syncInit();
 

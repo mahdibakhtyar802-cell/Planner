@@ -718,3 +718,232 @@ dialog.focus-dlg::backdrop { background: var(--bg); }
 @media (max-width: 720px) {
   .drag-h { display: none; }
 }
+
+
+/* v3.6 Visual Craft, Glassmorphism, Bottom Sheets, Fluid Motion & Micro-Details */
+.top, .bnav {
+  background: color-mix(in srgb, var(--surface) 78%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.card, .qcard, .dayhead {
+  box-shadow: 0 2px 12px color-mix(in srgb, #000 5%, transparent);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+
+/* Smooth view transitions */
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#main.view-in { animation: viewIn .18s cubic-bezier(.22, 1, .36, 1); }
+
+/* Greeting & live top progress bar in dayhead */
+.dayhead { position: relative; overflow: hidden; }
+.greet {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.greet .muted { font-weight: 500; }
+.day-prog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+}
+.day-prog i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #7FD08B));
+  transition: width .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Color Accent Strip & Important Glow on Tasks */
+.task {
+  position: relative;
+  padding-inline-start: 14px;
+}
+.task::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 3.5px;
+  border-radius: 99px;
+  background: var(--tc, var(--accent));
+  opacity: .85;
+  transition: opacity .16s;
+}
+.task.done::before { opacity: .28; }
+.task.is-hi {
+  background: color-mix(in srgb, var(--hi) 5%, var(--surface));
+}
+
+/* Live Timeline NOW label & active block pulse */
+.tl-now {
+  display: flex;
+  align-items: center;
+}
+.tl-now-lbl {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: -10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--hi);
+  color: #fff;
+  line-height: 1.4;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+@keyframes liveGlow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--accent)) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c, var(--accent)) 0%, transparent); }
+}
+.tl-b.now-active {
+  outline: 2px solid var(--c, var(--accent));
+  animation: liveGlow 2.2s infinite;
+  z-index: 3;
+}
+
+/* Collapsible Side Cards */
+.side-det { padding: 14px 16px; }
+.side-sum {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.side-sum::-webkit-details-marker { display: none; }
+.side-sum h3 { flex: 1; margin: 0; }
+.side-sum::after {
+  content: '▾';
+  color: var(--muted);
+  font-size: 14px;
+  transition: transform .18s ease;
+}
+.side-det:not([open]) .side-sum::after { transform: rotate(90deg); }
+.side-det[open] .side-sum { margin-bottom: 10px; }
+
+/* Illustrated Empty States */
+.empty-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.empty-art b { font-size: 14.5px; color: var(--ink); }
+.empty-art p { margin: 0; font-size: 12.5px; }
+.empty-ico { width: 44px; height: 44px; margin-bottom: 4px; color: var(--muted); }
+
+/* Live Pomodoro Mini-Player Pill */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 10px !important;
+}
+.pill-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7FD08B;
+}
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: .55; }
+}
+.pill-dot.live { animation: pulseDot 1.3s infinite; }
+.pill-ctl {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff 20%, transparent);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+/* Native Bottom Sheet on Mobile + Smooth Dialog Pop on Desktop */
+@keyframes dlgPop {
+  from { opacity: 0; transform: scale(.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+dialog[open]:not(.focus-dlg) {
+  animation: dlgPop .2s cubic-bezier(.22, 1, .36, 1);
+}
+@media (max-width: 720px) {
+  dialog[open]:not(.focus-dlg):not(.cmd-dlg) {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    top: auto;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    animation: sheetUp .24s cubic-bezier(.22, 1, .36, 1);
+  }
+  dialog[open]:not(.focus-dlg):not(.cmd-dlg)::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--line);
+    margin: 8px auto 2px;
+  }
+}
+
+/* Micro-Confetti Particles */
+.confetti-host {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  pointer-events: none;
+  z-index: 9999;
+}
+@keyframes confettiFly {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.5); }
+}
+.confetti-p {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+  animation: confettiFly 1.25s cubic-bezier(.15, .85, .35, 1) var(--dl) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main.view-in, dialog[open], .tl-b.now-active, .pill-dot.live, .task.done .chk { animation: none !important; }
+}

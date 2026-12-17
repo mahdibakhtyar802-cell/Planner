@@ -28,7 +28,7 @@ export function vInbox() {
               const c = catOf(it.cat);
               const en = it.energy && ENERGY[it.energy] ? ENERGY[it.energy] : null;
               const u = safeUrl(it.url);
-              return `<div class="task" draggable="true" data-inbox-id="${it.id}">
+              return `<div class="task" style="--tc:${c.color}" draggable="true" data-inbox-id="${it.id}">
                 <div class="tbody">
                   <div class="ttl">${esc(it.title)}</div>
                   <div class="meta">
@@ -47,7 +47,7 @@ export function vInbox() {
               </div>`;
             })
             .join('')}</div>`
-        : '<div class="empty">صندوق ورودی خالی است! ذهنت مرتب است.</div>'
+        : `<div class="empty empty-art"><svg class="empty-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="8" y="12" width="32" height="24" rx="6" stroke="currentColor" stroke-width="1.8" opacity=".3"/><path d="M8 26h10l2.5 4h7L30 26h10" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>صندوق ورودی خالی است!</b><p class="muted">ذهنت مرتب است؛ هر ایده‌ای آمد در کادر بالا ثبت کن.</p></div>`
     }
   </section>`;
 }

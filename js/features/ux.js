@@ -700,3 +700,29 @@ export function initDragAndResize({ render, toast }) {
     }
   });
 }
+
+
+/* ---------- 8. Micro-Confetti Celebration (v3.6) ---------- */
+export function burstConfetti() {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!document.body || typeof document.createElement !== 'function') return;
+    const host = document.createElement('div');
+    host.className = 'confetti-host';
+    const colors = ['#52D0BF', '#2F6FDB', '#F2B45A', '#F28DB4', '#7FD08B', '#8F9CFF'];
+    for (let i = 0; i < 24; i++) {
+      const p = document.createElement('i');
+      p.className = 'confetti-p';
+      const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.35;
+      const dist = 70 + Math.random() * 110;
+      p.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      p.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 40) + 'px');
+      p.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 540) + 'deg');
+      p.style.setProperty('--c', colors[i % colors.length]);
+      p.style.setProperty('--dl', (Math.random() * 0.14).toFixed(2) + 's');
+      host.appendChild(p);
+    }
+    document.body.appendChild(host);
+    setTimeout(() => host.remove(), 1450);
+  } catch {}
+}
