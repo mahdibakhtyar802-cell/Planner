@@ -448,7 +448,7 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'shift') {
     S.cur = addD(S.cur, +el.dataset.n || 0);
-    await ensure([S.cur, ...weekDates(S.cur, S.settings.weekStart)]);
+    await ensure([S.cur, addD(S.cur, -1), addD(S.cur, -7), addD(S.cur, -14), ...weekDates(S.cur, S.settings.weekStart)]);
     render();
     return;
   }
@@ -461,7 +461,7 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'today') {
     S.cur = today();
-    await ensure([S.cur, ...weekDates(S.cur, S.settings.weekStart)]);
+    await ensure([S.cur, addD(S.cur, -1), addD(S.cur, -7), addD(S.cur, -14), ...weekDates(S.cur, S.settings.weekStart)]);
     render();
     return;
   }
@@ -1166,7 +1166,7 @@ async function boot() {
     sampleData();
     S.sample = true;
   } else {
-    await ensure([S.cur, ...weekDates(S.cur, S.settings.weekStart)]);
+    await ensure([S.cur, addD(S.cur, -1), addD(S.cur, -7), addD(S.cur, -14), ...weekDates(S.cur, S.settings.weekStart)]);
   }
 
   applyLook();

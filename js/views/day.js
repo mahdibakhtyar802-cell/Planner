@@ -22,7 +22,8 @@ import {
   toMin,
   WD
 } from '../core/date.js';
-import { B, catOf, ENERGY, habitCount, isHabitDone, isHabitSkipped, itemsOn, plannedMin, S, safeUrl, sortItems } from '../core/state.js';
+import { B, catOf, ENERGY, habitCount, isHabitDone, isHabitSkipped, itemsOn, normB, plannedMin, S, safeUrl, sortItems } from '../core/state.js';
+import { lsGet, markL } from '../core/storage.js';
 import { I } from '../ui/icons.js';
 import { composerHtml } from '../ui/composer.js';
 import { recurLabel } from '../features/ux.js';
@@ -317,12 +318,17 @@ export function vDay() {
   const isT = d === today();
 
   let over = [];
-  if (isT && st.show.overdue) {
-    for (let i = 1; i <= 14; i++) {
+  if (isT && st.show.overdue !== false) {
+    for (let i = 1; i <= 30; i++) {
       const p = addD(d, -i);
-      const b = S.B[bkey(p)];
-      if (!b) continue;
-      b.tasks.filter((t) => t.date === p && !t.done).forEach((t) => over.push({ ...t, kind: 't' }));
+      const k = bkey(p);
+      let b = S.B[k];
+      if (!b) {
+        const raw = lsGet(k);
+        if (!raw) continue;
+        b = S.B[k] = markL(normB(raw));
+      }
+      (b.tasks || []).filter((t) => t.date === p && !t.done).forEach((t) => over.push({ ...t, kind: 't' }));
     }
   }
 
@@ -415,7 +421,7 @@ export function vDay() {
       </div>
       ${
         over.length
-          ? `<details class="card overdue"${over.length <= 3 ? ' open' : ''}>
+          ? `<details class="card overdue"${over.length <= 5 ? ' open' : ''}>
               <summary class="over-sum">
                 <span>از روزهای قبل مانده (<b class="num">${fa(over.length)}</b>)</span>
                 <button type="button" class="btn sm" data-act="allToToday" onclick="event.preventDefault()">همه به امروز</button>

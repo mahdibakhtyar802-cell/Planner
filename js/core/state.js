@@ -1,6 +1,6 @@
 import { addD, bkey, clone, dow, rid, safeColor, today, toMin, wstart } from './date.js';
 
-export const APP_VERSION = '3.6.0';
+export const APP_VERSION = '3.6.1';
 export const DOCS = ['study', 'goals', 'term', 'reminders', 'inbox'];
 export const ENERGY = {
   low: ['سبک', '#2E9E6B'],
